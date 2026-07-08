@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>whoami --suegro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14;
+    --panel:#121826;
+    --panel-2:#0F1420;
+    --border:#212B3B;
+    --text:#E6E8EB;
+    --muted:#7B8794;
+    --gold:#E8A33D;
+    --blue:#6FA8DC;
+    --green:#4FD69C;
+    --comment:#5C7A6E;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(232,163,61,0.06), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(111,168,220,0.06), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+  }
+  code, .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:var(--gold);color:#0B0E14;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; gap:10px;
+    padding:10px 20px;
+    background:rgba(11,14,20,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .dot{width:10px;height:10px;border-radius:50%;}
+  .dot.r{background:#ef5350;} .dot.y{background:#f2c94c;} .dot.g{background:#4fd69c;}
+  .topbar .path{margin-left:12px;}
+  .topbar .status{margin-left:auto; display:flex; gap:16px;}
+  .blink{animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+
+  section{padding:90px 20px; max-width:920px; margin:0 auto;}
+
+  /* ---------- hero ---------- */
+  .hero{padding-top:70px; padding-bottom:60px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--green); font-size:13px; letter-spacing:0.06em;
+  }
+  .boot-line{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--muted); font-size:14px; margin:4px 0;
+    opacity:0; animation:fadein .4s forwards;
+  }
+  @keyframes fadein{to{opacity:1;}}
+  .boot-line .ok{color:var(--green);}
+
+  h1.title{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:800;
+    font-size:clamp(34px,6vw,64px);
+    line-height:1.05;
+    margin:22px 0 10px;
+    letter-spacing:-0.01em;
+  }
+  h1.title span{color:var(--gold);}
+  .subtitle{color:var(--muted); font-size:17px; max-width:640px;}
+
+  .nameform{
+    margin-top:34px;
+    display:flex; gap:0; align-items:center;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px 16px;
+    max-width:520px;
+  }
+  .nameform label{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--blue); font-size:14px; white-space:nowrap;
+  }
+  .nameform input{
+    background:transparent; border:none; outline:none;
+    color:var(--gold); font-family:'JetBrains Mono',monospace;
+    font-size:15px; margin-left:8px; width:100%;
+    border-bottom:1px dashed var(--border);
+    padding-bottom:3px;
+  }
+  .nameform input::placeholder{color:#425064;}
+  .hint{font-size:12px; color:var(--muted); margin-top:8px; font-family:'JetBrains Mono',monospace; transition:color .3s;}
+  .nameform.ok{border-color:var(--green);}
+  .hint.ok{color:var(--green);}
+
+  /* ---------- stats ---------- */
+  .stats-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:16px; margin-top:16px;
+  }
+  .stat{
+    background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    padding:20px; position:relative; overflow:hidden;
+  }
+  .stat::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:var(--gold);
+  }
+  .stat .num{
+    font-family:'JetBrains Mono',monospace; font-weight:800;
+    font-size:30px; color:var(--gold);
+  }
+  .stat .label{color:var(--muted); font-size:13px; margin-top:4px;}
+  .section-title{
+    font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--blue);
+    letter-spacing:0.08em; margin-bottom:6px;
+  }
+  h2{font-family:'JetBrains Mono',monospace; font-size:26px; margin:0 0 30px;}
+
+  /* ---------- commit log ---------- */
+  .commit{
+    display:grid; grid-template-columns:90px 1fr; gap:16px;
+    padding:16px 0; border-top:1px solid var(--border);
+  }
+  .commit:last-child{border-bottom:1px solid var(--border);}
+  .commit .hash{
+    font-family:'JetBrains Mono',monospace; color:var(--comment); font-size:13px; padding-top:2px;
+  }
+  .commit .msg-line{font-family:'JetBrains Mono',monospace; font-size:15px;}
+  .commit .tag{color:var(--green);}
+  .commit .desc{color:var(--muted); font-size:14.5px; margin-top:4px; font-family:'Inter',sans-serif;}
+
+  /* ---------- letter ---------- */
+  .terminal{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:10px;
+    overflow:hidden;
+  }
+  .terminal .bar{
+    display:flex; align-items:center; gap:8px; padding:10px 14px;
+    background:var(--panel); border-bottom:1px solid var(--border);
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted);
+  }
+  .terminal .body{padding:26px 26px 30px;}
+  .terminal .comment{color:var(--comment); font-family:'JetBrains Mono',monospace; font-size:13px;}
+  .terminal p{font-size:16.5px; margin:14px 0; color:#DCE1E6;}
+  .terminal .close{
+    font-family:'JetBrains Mono',monospace; color:var(--blue); font-size:14px; margin-top:20px;
+  }
+  .cursor{display:inline-block; width:8px; height:16px; background:var(--gold); vertical-align:middle; margin-left:2px;}
+
+  #termOutput .line{margin:0 0 4px; font-size:15.5px;}
+  #termOutput p{font-size:16.5px; margin:10px 0; color:#DCE1E6; font-family:'Inter',sans-serif;}
+  #termOutput .cmd-echo{color:var(--gold); font-family:'JetBrains Mono',monospace; margin-top:16px;}
+  #termOutput .sys{color:var(--comment); font-family:'JetBrains Mono',monospace; font-size:13.5px;}
+  #termOutput .err{color:#ef5350; font-family:'JetBrains Mono',monospace; font-size:14px;}
+  #termOutput .hl{color:var(--blue); font-family:'JetBrains Mono',monospace; font-size:14px;}
+  .cmdline{
+    display:flex; align-items:center; gap:10px; margin-top:18px;
+    border-top:1px solid var(--border); padding-top:14px;
+  }
+  .cmdline .prompt{font-size:14px; white-space:nowrap;}
+  .cmdline input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-size:15px; caret-color:var(--gold);
+  }
+  .cmdline input::placeholder{color:#425064;}
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:1px solid var(--border);
+    padding:30px 20px 50px; text-align:center;
+    font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:12.5px;
+  }
+  footer .status-strip{
+    display:inline-flex; gap:18px; flex-wrap:wrap; justify-content:center;
+    background:var(--panel); border:1px solid var(--border); border-radius:20px;
+    padding:8px 18px; margin-bottom:14px;
+  }
+  footer .status-strip span.g{color:var(--green);}
+
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
+  .reveal.in{opacity:1; transform:none;}
+
+  @media(prefers-reduced-motion: reduce){
+    .boot-line, .reveal{animation:none !important; opacity:1 !important; transform:none !important;}
+  }
+
+  /* ---------- login ---------- */
+  .login-screen{
+    position:fixed; inset:0; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(232,163,61,0.08), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(111,168,220,0.08), transparent 40%),
+      var(--bg);
+    padding:20px;
+    transition:opacity .5s ease;
+  }
+  .login-box{
+    width:100%; max-width:480px;
+    background:var(--panel-2); border:1px solid var(--border); border-radius:10px;
+    overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.5);
+  }
+  .login-bar{
+    display:flex; align-items:center; gap:8px; padding:10px 14px;
+    background:var(--panel); border-bottom:1px solid var(--border);
+  }
+  .login-body{padding:26px 26px 30px;}
+  .sys-line{color:var(--comment); font-size:13px; margin:3px 0;}
+  .login-q{
+    color:var(--text); font-size:18px; font-weight:500; line-height:1.5;
+    margin:20px 0 18px; font-family:'Inter',sans-serif;
+  }
+  .login-inputrow{
+    display:flex; align-items:center; gap:10px;
+    border:1px solid var(--border); border-radius:8px;
+    padding:12px 14px; background:var(--panel);
+  }
+  .login-inputrow .prompt{color:var(--gold); font-size:15px;}
+  .login-inputrow input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-size:15px; caret-color:var(--gold);
+  }
+  .login-inputrow input::placeholder{color:#425064;}
+  .login-error{
+    min-height:18px; color:#ef5350; font-size:13px; margin-top:10px;
+  }
+  .login-hint{color:var(--muted); font-size:12px; margin-top:6px;}
+  .login-screen.fadeout{opacity:0; pointer-events:none;}
+  .shake{animation:shake .4s;}
+  @keyframes shake{
+    20%,60%{transform:translateX(-6px);}
+    40%,80%{transform:translateX(6px);}
+  }
+</style>
+</head>
+<body>
+
+  <div id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <div class="login-bar">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <span class="mono" style="margin-left:8px;color:var(--muted);font-size:12px;">auth.sh — acceso restringido</span>
+      </div>
+      <div class="login-body">
+        <div class="mono sys-line">$ sudo ./verificar_acceso.sh</div>
+        <div class="mono sys-line">[<span style="color:var(--green)">INFO</span>] pregunta de seguridad cargada...</div>
+        <p class="login-q">¿Cuál es la respuesta a la vida, el universo, y todo?</p>
+        <div class="login-inputrow">
+          <span class="prompt mono">$</span>
+          <input id="loginInput" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="tu respuesta...">
+        </div>
+        <div id="loginError" class="login-error mono"></div>
+        <div class="login-hint mono">// pista: pregúntale a Douglas Adams</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" style="display:none;">
+
+  <div class="topbar">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+    <span class="path">~/familia/relaciones/suegro.sys</span>
+    <div class="status">
+      <span>rama: <span style="color:var(--green)">para-siempre</span></span>
+      <span>build: <span style="color:var(--gold)">estable</span></span>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div class="eyebrow">$ ./iniciar_sistema.sh</div>
+    <div class="boot-line" style="animation-delay:.1s">[<span class="ok">OK</span>] cargando 14+ años de experiencia...</div>
+    <div class="boot-line" style="animation-delay:.35s">[<span class="ok">OK</span>] verificando integridad del cariño... sin errores</div>
+    <div class="boot-line" style="animation-delay:.6s">[<span class="ok">OK</span>] montando rol: <span style="color:var(--blue)">padre que elegí, no el que me tocó</span></div>
+    <div class="boot-line" style="animation-delay:.85s">[<span class="ok">OK</span>] sistema listo.</div>
+
+    <h1 class="title">whoami<span>;</span></h1>
+    <p class="subtitle">Un pequeño sistema dedicado al hombre que, sin estar obligado, decidió tratarme como a un hijo. Escribe su nombre para desplegar el resto del programa.</p>
+
+    <div class="nameform">
+      <label class="mono">&gt; nombre:</label>
+      <input id="nameInput" type="text" placeholder="escribe su nombre aquí" value="Emer" autocomplete="off">
+    </div>
+    <div class="hint">// presiona Enter — todo el sistema se actualiza en tiempo real</div>
+  </section>
+
+  <section class="reveal">
+    <div class="section-title">// 01 — SPECS DEL SISTEMA</div>
+    <h2>Panel de estado de <span id="nameSpot1" class="mono" style="color:var(--gold)">Emer</span></h2>
+    <div class="stats-grid">
+      <div class="stat"><div class="num">14+</div><div class="label">años de experiencia y trabajo constante</div></div>
+      <div class="stat"><div class="num">100%</div><div class="label">uptime como referente de familia</div></div>
+      <div class="stat"><div class="num">0</div><div class="label">condiciones puestas para hacerme sentir parte</div></div>
+      <div class="stat"><div class="num">∞</div><div class="label">respeto — sin excepciones, sin vencimiento</div></div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="section-title">// 02 — GIT LOG</div>
+    <h2>Historial de lo que me diste</h2>
+
+    <div class="commit">
+      <div class="hash">a1c9f3e</div>
+      <div>
+        <div class="msg-line"><span class="tag">feat:</span> me recibiste en tu familia sin pedirme nada a cambio</div>
+        <div class="desc">No tuve un padre que me criara. Tú, sin deberlo, abriste espacio para uno.</div>
+      </div>
+    </div>
+
+    <div class="commit">
+      <div class="hash">7be21d0</div>
+      <div>
+        <div class="msg-line"><span class="tag">fix:</span> llenaste un lugar que llevaba vacío toda la vida</div>
+        <div class="desc">No con palabras grandes, sino con la forma simple en que me tratas como a un hijo más.</div>
+      </div>
+    </div>
+
+    <div class="commit">
+      <div class="hash">4f08a92</div>
+      <div>
+        <div class="msg-line"><span class="tag">docs:</span> me enseñaste, con tu ejemplo, lo que es el trabajo y la constancia</div>
+        <div class="desc">14+ años sosteniendo lo tuyo dicen más de ti que cualquier discurso.</div>
+      </div>
+    </div>
+
+    <div class="commit">
+      <div class="hash">e56c710</div>
+      <div>
+        <div class="msg-line"><span class="tag">chore:</span> te ganaste algo que no le doy fácil a nadie</div>
+        <div class="desc">Eres el único hombre al que puedo nombrar con respeto, sin pena y sin dudarlo.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="section-title">// 03 — SALIDA DEL PROGRAMA</div>
+    <h2>console.log(gratitud)</h2>
+    <div class="terminal">
+      <div class="bar"><span class="mono">bash</span> — mensaje_final.sh</div>
+      <div class="body">
+        <div id="termOutput"></div>
+        <div class="cmdline">
+          <span class="prompt mono">yerno@familia<span style="color:var(--muted)">:</span><span style="color:var(--blue)">~</span>$</span>
+          <input id="cmdInput" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="escribe 'help' y presiona Enter">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="status-strip">
+      <span><span class="g">●</span> ONLINE</span>
+      <span>ROL: familia (sin contrato, para siempre)</span>
+      <span>AUTOR: tu yerno</span>
+    </div>
+    <div>hecho con respeto — sin frameworks, solo lo que se siente</div>
+  </footer>
+
+  </div>
+
+<script>
+  /* ---- login ---- */
+  const loginScreen = document.getElementById('loginScreen');
+  const loginInput = document.getElementById('loginInput');
+  const loginError = document.getElementById('loginError');
+  const app = document.getElementById('app');
+  const ANSWER = '42';
+
+  function tryLogin(){
+    const v = loginInput.value.trim().replace(/[^0-9]/g,'');
+    if(v === ANSWER){
+      loginScreen.classList.add('fadeout');
+      app.style.display = 'block';
+      setTimeout(()=>{ loginScreen.style.display = 'none'; }, 500);
+    } else {
+      loginError.textContent = 'acceso denegado — respuesta incorrecta, intenta de nuevo';
+      loginInput.parentElement.classList.add('shake');
+      setTimeout(()=>loginInput.parentElement.classList.remove('shake'), 400);
+      loginInput.select();
+    }
+  }
+  loginInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){ e.preventDefault(); tryLogin(); }
+  });
+  window.addEventListener('load', ()=> loginInput.focus());
+
+  /* ---- nombre en vivo ---- */
+  const input = document.getElementById('nameInput');
+  const spot1 = document.getElementById('nameSpot1');
+  const nameform = document.querySelector('.nameform');
+  const hint = document.querySelector('.hint');
+
+  function currentName(){
+    const v = input.value.trim();
+    return v.length ? v : 'Emer';
+  }
+  input.addEventListener('input', ()=>{ spot1.textContent = currentName(); });
+  input.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      spot1.textContent = currentName();
+      nameform.classList.add('ok');
+      hint.textContent = '// ✓ nombre compilado: ' + currentName();
+      hint.classList.add('ok');
+      input.blur();
+      setTimeout(()=>{
+        nameform.classList.remove('ok');
+        hint.classList.remove('ok');
+        hint.textContent = '// presiona Enter — todo el sistema se actualiza en tiempo real';
+      }, 2200);
+    }
+  });
+
+  /* ---- scroll reveal ---- */
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); } });
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+  /* ---- terminal interactiva ---- */
+  const termOutput = document.getElementById('termOutput');
+  const cmdInput = document.getElementById('cmdInput');
+
+  function printLine(html, cls){
+    const div = document.createElement('div');
+    div.className = 'line' + (cls ? ' ' + cls : '');
+    div.innerHTML = html;
+    termOutput.appendChild(div);
+    termOutput.scrollTop = termOutput.scrollHeight;
+  }
+  function printParagraphs(paragraphs){
+    paragraphs.forEach(p=>{
+      const el = document.createElement('p');
+      el.textContent = p;
+      termOutput.appendChild(el);
+    });
+    termOutput.scrollTop = termOutput.scrollHeight;
+  }
+
+  const letterText = [
+    'Nunca tuve un padre que me criara. Por mucho tiempo eso fue simplemente un hecho, algo con lo que aprendí a vivir sin esperar que cambiara.',
+    'Y entonces te conocí como suegro, y sin que nadie te lo pidiera, me trataste como si fuera tuyo. No de dientes para afuera: de verdad. Me hiciste parte de tu familia sin condiciones ni distancia.',
+    'Por eso te lo agradezco, de corazón, por ese recibimiento. Y por eso también eres, hasta hoy, el único hombre al que puedo decir que respeto, sin pena y sin tener que pensarlo dos veces.'
+  ];
+
+  const commands = {
+    help(){
+      printLine('Comandos disponibles:', 'sys');
+      printLine('&nbsp;&nbsp;<span class="hl">whoami</span> — quién eres para esta familia', 'sys');
+      printLine('&nbsp;&nbsp;<span class="hl">cat carta.txt</span> — leer el mensaje completo', 'sys');
+      printLine('&nbsp;&nbsp;<span class="hl">git log</span> — historial de gratitud', 'sys');
+      printLine('&nbsp;&nbsp;<span class="hl">status</span> — estado del sistema', 'sys');
+      printLine('&nbsp;&nbsp;<span class="hl">clear</span> — limpiar pantalla', 'sys');
+    },
+    whoami(){
+      printLine(currentName() + ' — el hombre que me trató como a un hijo sin estar obligado a hacerlo.', 'sys');
+    },
+    status(){
+      printLine('[<span style="color:var(--green)">OK</span>] 14+ años de experiencia cargados', 'sys');
+      printLine('[<span style="color:var(--green)">OK</span>] respeto: nivel máximo, sin fecha de expiración', 'sys');
+      printLine('[<span style="color:var(--green)">OK</span>] rol activo: referente de familia', 'sys');
+    },
+    'git log'(){
+      printLine('commit a1c9f3e — feat: me recibiste en tu familia sin pedirme nada a cambio', 'sys');
+      printLine('commit 7be21d0 — fix: llenaste un lugar que llevaba vacío toda la vida', 'sys');
+      printLine('commit 4f08a92 — docs: me enseñaste, con tu ejemplo, lo que es el trabajo', 'sys');
+      printLine('commit e56c710 — chore: te ganaste algo que no le doy fácil a nadie', 'sys');
+    },
+    'cat carta.txt'(){
+      printParagraphs(letterText);
+    },
+    clear(){
+      termOutput.innerHTML = '';
+    }
+  };
+
+  function runCommand(raw){
+    const cmd = raw.trim();
+    if(cmd.length === 0) return;
+    printLine('<span class="cmd-echo">yerno@familia:~$ ' + cmd + '</span>');
+    const key = cmd.toLowerCase();
+    if(commands[key]){
+      commands[key]();
+    } else {
+      printLine('bash: ' + cmd + ': comando no encontrado — escribe <span class="hl">help</span>', 'err');
+    }
+  }
+
+  cmdInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      runCommand(cmdInput.value);
+      cmdInput.value = '';
+    }
+  });
+
+  /* secuencia inicial: como si el sistema ejecutara el mensaje al cargar */
+  window.addEventListener('load', ()=>{
+    printLine('<span class="cmd-echo">yerno@familia:~$ cat carta.txt</span>');
+    printParagraphs(letterText);
+    printLine('&nbsp;', 'sys');
+    printLine('// escribe <span class="hl">help</span> para ver más comandos', 'sys');
+  });
+</script>
+</body>
+</html>
